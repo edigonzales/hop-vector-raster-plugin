@@ -33,6 +33,29 @@ public class VectorDialogSmoke {
     return result.toString();
   }
 
+  private static void checkReaderFileRow(VectorReaderDialogComposite content) {
+    var field = content.getFileName();
+    var browse = content.getBrowseFileButton();
+    var editor = field.getParent();
+    var row = editor.getParent();
+    var label =
+        java.util.Arrays.stream(row.getChildren())
+            .filter(Label.class::isInstance)
+            .map(Label.class::cast)
+            .findFirst()
+            .orElseThrow();
+    for (Control control : new Control[] {label, field, browse}) {
+      var bounds = row.getDisplay().map(control.getParent(), row, control.getBounds());
+      if (Math.abs(2 * bounds.y + bounds.height - row.getSize().y) > 2
+          || bounds.y < 0
+          || bounds.y + bounds.height > row.getSize().y)
+        throw new AssertionError("Reader file control is outside or off centre: " + bounds);
+    }
+    var layerRow = content.getLayerName().getParent();
+    if (row.getBounds().y + row.getBounds().height > layerRow.getBounds().y)
+      throw new AssertionError("Vector file row overlaps the layer row");
+  }
+
   private static void whenOpen(Display display, Shell parent, Runnable checks) {
     display.timerExec(
         100,
@@ -384,10 +407,34 @@ public class VectorDialogSmoke {
               Button browse = (Button) field(rd, "wbFile");
               if (!browse.getText().equals("Browse..."))
                 throw new AssertionError("Default browse label is wrong: " + browse.getText());
+              checkReaderFileRow(content);
+              int fileWidth = browse.getSize().x;
               formats.setText("FILEGEODATABASE");
               formats.notifyListeners(SWT.Selection, new Event());
               if (!browse.getText().equals("Browse folder..."))
                 throw new AssertionError("FileGDB browse label is wrong: " + browse.getText());
+              if (browse.getSize().x <= fileWidth)
+                throw new AssertionError("The longer FileGDB browse label did not resize");
+              var fontData = content.getFileName().getFont().getFontData();
+              for (var data : fontData) data.setHeight(data.getHeight() + 12);
+              var larger = new org.eclipse.swt.graphics.Font(display, fontData);
+              var editor = content.getFileName();
+              var previousFont = editor.getFont();
+              var previousTextFont = editor.getTextWidget().getFont();
+              try {
+                editor.setFont(larger);
+                editor.getTextWidget().setFont(larger);
+                var readerShell = content.getShell();
+                var size = readerShell.getSize();
+                readerShell.setSize(size.x - 120, size.y);
+                readerShell.layout(true, true);
+                checkReaderFileRow(content);
+                readerShell.setSize(size);
+              } finally {
+                editor.setFont(previousFont);
+                editor.getTextWidget().setFont(previousTextFont);
+                larger.dispose();
+              }
               formats.setText("GEOPACKAGE");
               formats.notifyListeners(SWT.Selection, new Event());
               if (!browse.getText().equals("Browse..."))

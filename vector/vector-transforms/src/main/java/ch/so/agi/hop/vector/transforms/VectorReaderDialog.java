@@ -235,6 +235,7 @@ public class VectorReaderDialog extends BaseTransformDialog {
   private void updateBrowseButton() {
     if (wbFile != null && !wbFile.isDisposed()) {
       wbFile.setText(browseButtonLabel(wFormat.getText()));
+      content.layout(true, true);
     }
   }
 
