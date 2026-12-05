@@ -8,6 +8,8 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.layout.FormAttachment;
 import org.eclipse.swt.layout.FormData;
 import org.eclipse.swt.layout.FormLayout;
+import org.eclipse.swt.layout.GridData;
+import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
@@ -58,9 +60,7 @@ final class VectorReaderDialogComposite extends Composite {
     Composite lastRow = null;
 
     Composite fileRow = createRow(lastRow);
-    fileName = new TextVar(variables, fileRow, SWT.SINGLE | SWT.LEFT | SWT.BORDER);
-    browseFileButton = new Button(fileRow, SWT.PUSH | SWT.CENTER);
-    buildRowControlWithButton(fileRow, "Vector file", fileName, browseFileButton, "Browse...");
+    buildFileRow(fileRow);
     lastRow = fileRow;
 
     Composite layerRow = createRow(lastRow);
@@ -119,29 +119,35 @@ final class VectorReaderDialogComposite extends Composite {
     return row;
   }
 
-  private void buildRowControlWithButton(
-      Composite row, String labelText, Control control, Button actionButton, String buttonLabel) {
-    Label label = createRowLabel(row, labelText);
-
-    PropsUi.setLook(actionButton);
-    actionButton.setText(buttonLabel);
-    FormData fdAction = new FormData();
-    fdAction.right = new FormAttachment(100, 0);
-    fdAction.top = new FormAttachment(0, 0);
-    actionButton.setLayoutData(fdAction);
-
-    PropsUi.setLook(control);
-    FormData fdControl = new FormData();
-    fdControl.left = new FormAttachment(middlePct, 0);
-    fdControl.right = new FormAttachment(actionButton, -margin);
-    fdControl.top = new FormAttachment(actionButton, 0, SWT.CENTER);
-    control.setLayoutData(fdControl);
+  private void buildFileRow(Composite row) {
+    Label label = createRowLabel(row, "Vector file");
+    Composite editor = new Composite(row, SWT.NONE);
+    PropsUi.setLook(editor);
+    GridLayout grid = new GridLayout(2, false);
+    grid.marginWidth = 0;
+    grid.marginHeight = 0;
+    grid.horizontalSpacing = margin;
+    editor.setLayout(grid);
+    FormData fdEditor = new FormData();
+    fdEditor.left = new FormAttachment(middlePct, 0);
+    fdEditor.right = new FormAttachment(100, 0);
+    fdEditor.top = new FormAttachment(0, 0);
+    fdEditor.bottom = new FormAttachment(100, 0);
+    editor.setLayoutData(fdEditor);
 
     FormData fdLabel = new FormData();
     fdLabel.left = new FormAttachment(0, 0);
     fdLabel.right = new FormAttachment(middlePct, -margin);
-    fdLabel.top = new FormAttachment(actionButton, 0, SWT.CENTER);
+    fdLabel.top = new FormAttachment(editor, 0, SWT.CENTER);
     label.setLayoutData(fdLabel);
+
+    fileName = new TextVar(variables, editor, SWT.SINGLE | SWT.LEFT | SWT.BORDER);
+    PropsUi.setLook(fileName);
+    fileName.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, true));
+    browseFileButton = new Button(editor, SWT.PUSH);
+    browseFileButton.setText("Browse...");
+    PropsUi.setLook(browseFileButton);
+    browseFileButton.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
   }
 
   private void buildRowControl(Composite row, String labelText, Control control) {
